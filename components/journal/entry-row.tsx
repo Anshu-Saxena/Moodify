@@ -42,6 +42,7 @@ export function EntryRow({ entry, onOpen, onEdit, onDelete }: EntryRowProps) {
             )}
             {entry.sample && <span className="text-sm text-muted-foreground">Sample entry</span>}
           </span>
+          {entry.title && <span className="block font-medium">{entry.title}</span>}
           {entry.note ? (
             <span className="line-clamp-3 block text-base leading-relaxed text-pretty text-foreground/90">{entry.note}</span>
           ) : (

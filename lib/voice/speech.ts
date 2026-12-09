@@ -98,7 +98,7 @@ export function mapSpeechError(code: string): string {
     case 'audio-capture':
       return 'No microphone was found. Connect a microphone and try again.'
     case 'network':
-      return 'Speech recognition could not reach the browser speech service. Check your connection and try again.'
+      return 'Browser speech recognition could not reach its speech service. Try recording audio for transcription instead.'
     case 'aborted':
       return 'Voice recording was stopped.'
     default:

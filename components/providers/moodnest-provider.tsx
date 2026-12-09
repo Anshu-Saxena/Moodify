@@ -123,6 +123,8 @@ interface MoodNestContextValue {
   ready: boolean
   isSupabaseMode: boolean
   authUser: AuthUserInfo | null
+  aiAnalysisEnabled: boolean
+  setAiAnalysisEnabled: (enabled: boolean) => Promise<void>
   signOut: () => Promise<void>
   todayKey: string
   entries: JournalEntry[]
@@ -174,6 +176,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
   const supabaseMode = isSupabaseConfigured()
   const [ready, setReady] = useState(false)
   const [authUser, setAuthUser] = useState<AuthUserInfo | null>(null)
+  const [aiAnalysisEnabled, setAiAnalysisEnabledState] = useState(false)
   const [todayKey, setTodayKey] = useState('')
   const [entries, setEntries] = useState<JournalEntry[]>([])
   const [reminders, setReminders] = useState<ReminderSettings>(INITIAL_REMINDERS)
@@ -197,6 +200,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       displayName: profile?.display_name || (typeof user.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : ''),
       timezone: tz,
     })
+    setAiAnalysisEnabledState(profile?.ai_analysis_enabled ?? false)
     setTodayKey(key)
     setEntries(sortEntries(remoteEntries))
     setOnboardingCompleted(profile ? profile.onboarding_completed : readStoredFlag(ONBOARDING_STORAGE_KEY))
@@ -219,6 +223,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       return () => clearTimeout(timer)
     }
 
+    setTodayKey(toDateKey(new Date()))
     const supabase = createClient()
     if (!supabase) {
       setReady(true)
@@ -236,6 +241,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
         if (!active) return
         if (error || !user) {
           setAuthUser(null)
+          setAiAnalysisEnabledState(false)
           setEntries([])
           setTodayKey(toDateKey(new Date()))
           setOnboardingCompleted(true)
@@ -245,7 +251,12 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
         await hydrateUserSession(user)
       } catch {
         if (active) {
-          toast.error('Could not load your journal data', { description: 'Please refresh or sign in again.' })
+          setAuthUser(null)
+          setAiAnalysisEnabledState(false)
+          setEntries([])
+          setSavedTags([])
+          setTodayKey(toDateKey(new Date()))
+          setReady(true)
         }
       } finally {
         if (active) setReady(true)
@@ -260,7 +271,9 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       if (!active) return
       if (event === 'SIGNED_OUT' || !session?.user) {
         setAuthUser(null)
+        setAiAnalysisEnabledState(false)
         setEntries([])
+        setTodayKey(toDateKey(new Date()))
         setSavedTags([])
         setDailyPopupSkipped(false)
         setReady(true)
@@ -270,7 +283,17 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
         try {
           await hydrateUserSession(session.user)
         } catch {
-          toast.error('Session sync failed', { description: 'Please refresh the page.' })
+          setAuthUser({
+            id: session.user.id,
+            email: session.user.email ?? '',
+            displayName:
+              typeof session.user.user_metadata?.display_name === 'string'
+                ? session.user.user_metadata.display_name
+                : '',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          })
+          setEntries([])
+          setTodayKey(toDateKey(new Date()))
         } finally {
           if (active) setReady(true)
         }
@@ -281,7 +304,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       active = false
       subscription.unsubscribe()
     }
-  }, [supabaseMode, hydrateUserSession])
+  }, [supabaseMode, hydrateUserSession, router])
 
   const signOut = useCallback(async () => {
     clearAllDailyPopupSkips()
@@ -295,6 +318,7 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       }
     }
     setAuthUser(null)
+    setAiAnalysisEnabledState(false)
     setEntries([])
     setSavedTags([])
     toast.success('Signed out')
@@ -434,6 +458,10 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
           mood: input.mood,
           tags: input.tags,
           note: input.note,
+          title: input.title,
+          emotions: input.emotions,
+          activities: input.activities,
+          aiAnalysis: input.aiAnalysis,
         })
         setEntries((prev) => sortEntries(prev.map((e) => (e.id === id ? saved : e))))
         return saved
@@ -445,6 +473,10 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
         mood: input.mood,
         tags: input.tags,
         note: input.note,
+        title: input.title,
+        emotions: input.emotions,
+        activities: input.activities,
+        aiAnalysis: input.aiAnalysis,
         updatedAt: new Date().toISOString(),
         // Once the person edits a demo entry it is theirs.
         sample: false,
@@ -576,11 +608,28 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
     writeStoredFlag(WEEKLY_REFLECTION_DISMISSED_KEY, false)
   }, [])
 
+  const setAiAnalysisEnabled = useCallback(
+    async (enabled: boolean) => {
+      if (!supabaseMode || !authUser) {
+        throw new Error('Sign in to manage AI privacy settings.')
+      }
+      const supabase = createClient()
+      if (!supabase) {
+        throw new Error('Supabase client unavailable')
+      }
+      await updateProfile(supabase, authUser.id, { ai_analysis_enabled: enabled })
+      setAiAnalysisEnabledState(enabled)
+    },
+    [supabaseMode, authUser],
+  )
+
   const value = useMemo<MoodNestContextValue>(
     () => ({
       ready,
       isSupabaseMode: supabaseMode,
       authUser,
+      aiAnalysisEnabled,
+      setAiAnalysisEnabled,
       signOut,
       todayKey,
       entries,
@@ -619,6 +668,8 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       ready,
       supabaseMode,
       authUser,
+      aiAnalysisEnabled,
+      setAiAnalysisEnabled,
       signOut,
       todayKey,
       entries,

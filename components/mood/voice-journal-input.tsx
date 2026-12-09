@@ -417,12 +417,26 @@ export function VoiceJournalInput({ note, maxLength, onNoteChange, disabled }: V
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           <span>{errorMessage}</span>
-          {!unsupported && (
-            <Button type="button" variant="outline" size="sm" onClick={handleStart} className="h-7 gap-1.5 text-xs">
-              <RotateCcw className="size-3" aria-hidden />
-              Try again
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {!unsupported && (
+              <Button type="button" variant="outline" size="sm" onClick={handleStart} className="h-7 gap-1.5 text-xs">
+                <RotateCcw className="size-3" aria-hidden />
+                Try again
+              </Button>
+            )}
+            {hasSpeechApi && hasRecorderApi && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void startFallbackRecording()}
+                className="h-7 gap-1.5 text-xs"
+              >
+                <Mic className="size-3" aria-hidden />
+                Record audio instead
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

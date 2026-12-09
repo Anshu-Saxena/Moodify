@@ -18,11 +18,15 @@ export function CalendarView() {
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [backfillDate, setBackfillDate] = useState<string | null>(null)
 
-  const currentMonth = monthKeyOf(todayKey)
+  const hasTodayKey = /^\d{4}-\d{2}-\d{2}$/.test(todayKey)
+  const currentMonth = hasTodayKey ? monthKeyOf(todayKey) : ''
   const monthKey = viewMonth ?? currentMonth
-  const summary = useMemo(() => (ready ? summariseMonth(entries, monthKey) : null), [ready, entries, monthKey])
+  const summary = useMemo(
+    () => (ready && hasTodayKey ? summariseMonth(entries, monthKey) : null),
+    [ready, hasTodayKey, entries, monthKey],
+  )
 
-  if (!ready || !summary) return <PageSkeleton label="Loading your calendar" />
+  if (!ready || !hasTodayKey || !summary) return <PageSkeleton label="Loading your calendar" />
 
   const isCurrentMonth = monthKey === currentMonth
   const selectedKey = pickedKey && monthKeyOf(pickedKey) === monthKey ? pickedKey : isCurrentMonth ? todayKey : null

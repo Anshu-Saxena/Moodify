@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { exportJournal, type ExportFormat } from '@/lib/export'
+import { getProfileUpdateErrorMessage } from '@/lib/supabase/journal-errors'
 import type { ReminderSettings } from '@/lib/types'
 
 export function PrivacyView() {
@@ -25,11 +26,95 @@ export function PrivacyView() {
       />
       <div className="max-w-2xl space-y-12">
         <DataNotice />
+        <AIAnalysisPrivacySection />
         <ExportJournalSection />
         <ReminderCard key={`${reminders.enabled}-${reminders.time}`} reminders={reminders} />
         <DangerZone />
       </div>
     </>
+  )
+}
+
+function AIAnalysisPrivacySection() {
+  const { isSupabaseMode, authUser, aiAnalysisEnabled, setAiAnalysisEnabled } = useMoodNest()
+  const [saving, setSaving] = useState(false)
+
+  async function handleChange(enabled: boolean) {
+    setSaving(true)
+    try {
+      await setAiAnalysisEnabled(enabled)
+      toast.success(enabled ? 'Gemini analysis enabled' : 'Gemini analysis disabled', {
+        description: enabled
+          ? 'You can turn it off here at any time.'
+          : 'Journal entries will no longer be sent for AI analysis.',
+      })
+    } catch (error) {
+      toast.error('We could not save your AI privacy setting', {
+        description: getProfileUpdateErrorMessage(error),
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const canManage = isSupabaseMode && authUser !== null
+
+  return (
+    <section aria-labelledby="ai-privacy-heading">
+      <h2 id="ai-privacy-heading" className="text-2xl font-medium">
+        Gemini journal analysis
+      </h2>
+      <div className="mt-4 space-y-4 rounded-xl border bg-card p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p id="ai-analysis-setting-label" className="font-medium">
+              Allow analysis when I choose it
+            </p>
+            <p className="text-sm text-muted-foreground">
+              This is off until you enable it. You can turn it off at any time.
+            </p>
+          </div>
+          <Switch
+            checked={aiAnalysisEnabled}
+            onCheckedChange={(enabled) => void handleChange(enabled)}
+            aria-labelledby="ai-analysis-setting-label"
+            disabled={!canManage || saving}
+          />
+        </div>
+
+        <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+          <p>
+            When enabled, clicking Analyze sends the journal transcript and selected date to Google Gemini. MOODIFY also sends
+            only your currently approved imported health summary for that date (sleep, steps, activity, and heart-rate
+            averages, when available). No analysis runs automatically, and entries are saved only after you confirm.
+          </p>
+          <p>
+            Google&apos;s data practices depend on billing status. Unpaid Gemini API services may use prompts and
+            responses to improve products and may allow human reviewers to process them; Google says not to submit
+            sensitive or personal information to those services. Use this feature for personal wellness data only with
+            a paid API project and active billing, and review Google&apos;s current terms first.{' '}
+            <a
+              href="https://ai.google.dev/gemini-api/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              Gemini API terms and data use
+            </a>
+            .
+          </p>
+        </div>
+
+        {!canManage && (
+          <p className="text-sm text-muted-foreground">
+            Sign in to your MOODIFY account to save this privacy setting and use Gemini analysis.
+          </p>
+        )}
+        {canManage && !aiAnalysisEnabled && (
+          <p className="text-sm text-muted-foreground">Enable this setting before sending an entry for analysis.</p>
+        )}
+      </div>
+    </section>
   )
 }
 

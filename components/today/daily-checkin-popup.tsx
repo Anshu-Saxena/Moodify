@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { getMood, NOTE_MAX_LENGTH } from '@/lib/moods'
+import { getJournalSaveErrorMessage } from '@/lib/supabase/journal-errors'
 import type { MoodValue } from '@/lib/types'
 
 export function DailyCheckinPopup() {
@@ -69,9 +70,10 @@ function DailyCheckinPopupForm({
       toast.success('Check-in saved', {
         description: `${chosen.emoji} ${chosen.label} (${mood}/5) recorded for today.`,
       })
-    } catch {
-      setSaveError('We could not save your check-in. Your selection and note are still here—please try again.')
-      toast.error('We could not save your check-in', { description: 'Please try again.' })
+    } catch (error) {
+      const message = getJournalSaveErrorMessage(error)
+      setSaveError(message)
+      toast.error('We could not save your check-in', { description: message })
     } finally {
       setSaving(false)
     }

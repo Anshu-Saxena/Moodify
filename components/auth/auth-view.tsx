@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
-import { isSupabaseConfigured } from '@/lib/supabase/env'
+import { getSupabaseConfigStatus } from '@/lib/supabase/env'
 import { cn } from '@/lib/utils'
 
 type AuthMode = 'login' | 'register' | 'forgot'
@@ -47,7 +47,8 @@ export function AuthView() {
   const passwordId = useId()
   const confirmId = useId()
 
-  const configured = isSupabaseConfigured()
+  const configStatus = getSupabaseConfigStatus()
+  const configured = configStatus.configured
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode)
@@ -115,8 +116,7 @@ export function AuthView() {
           return
         }
         toast.success('Welcome back')
-        router.replace(nextPath)
-        router.refresh()
+        window.location.assign(nextPath)
         return
       }
 
@@ -141,8 +141,7 @@ export function AuthView() {
 
       if (data.session) {
         toast.success('Account created')
-        router.replace(nextPath)
-        router.refresh()
+        window.location.assign(nextPath)
       } else {
         setVerificationEmail(trimmedEmail)
         toast.success('Account created', { description: 'Please verify your email to finish signing in.' })
@@ -188,11 +187,20 @@ export function AuthView() {
       {!configured && (
         <div role="status" className="mb-6 rounded-xl border bg-secondary/60 p-4 text-sm leading-relaxed">
           <p className="font-medium text-foreground">Supabase credentials not configured yet</p>
-          <p className="mt-1 text-muted-foreground">
-            Add <code className="rounded bg-card px-1 py-0.5 text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-            <code className="rounded bg-card px-1 py-0.5 text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
-            <code className="rounded bg-card px-1 py-0.5 text-xs">.env.local</code> to enable authentication and database
-            storage.
+          <ul className="mt-2 space-y-1 text-muted-foreground">
+            <li>
+              <code className="rounded bg-card px-1 py-0.5 text-xs">NEXT_PUBLIC_SUPABASE_URL</code>:{' '}
+              <span className="font-medium text-foreground">{configStatus.hasUrl ? 'Present' : 'Missing'}</span>
+            </li>
+            <li>
+              <code className="rounded bg-card px-1 py-0.5 text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>:{' '}
+              <span className="font-medium text-foreground">{configStatus.hasAnonKey ? 'Present' : 'Missing'}</span>
+            </li>
+          </ul>
+          <p className="mt-2 text-muted-foreground">
+            Place <code className="rounded bg-card px-1 py-0.5 text-xs">.env.local</code> beside{' '}
+            <code className="rounded bg-card px-1 py-0.5 text-xs">package.json</code> and restart (or rebuild) the
+            Next.js server.
           </p>
         </div>
       )}

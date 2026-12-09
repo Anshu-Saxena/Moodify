@@ -2,6 +2,15 @@ export type MoodValue = 1 | 2 | 3 | 4 | 5
 
 export type EntrySource = 'checkin' | 'device'
 
+export interface JournalAIAnalysis {
+  confidence: 'low' | 'medium' | 'high'
+  evidence: string[]
+  importantEvents?: string[]
+  sleepObservation?: string
+  activityObservation?: string
+  gentleReflection?: string
+}
+
 export interface JournalEntry {
   id: string
   /** Local calendar day, YYYY-MM-DD */
@@ -9,6 +18,10 @@ export interface JournalEntry {
   mood: MoodValue
   tags: string[]
   note: string
+  title?: string
+  emotions?: string[]
+  activities?: string[]
+  aiAnalysis?: JournalAIAnalysis
   source: EntrySource
   /** ISO timestamp */
   createdAt?: string
@@ -18,7 +31,8 @@ export interface JournalEntry {
   sample?: boolean
 }
 
-export type NewEntryInput = Pick<JournalEntry, 'mood' | 'tags' | 'note'>
+export type NewEntryInput = Pick<JournalEntry, 'mood' | 'tags' | 'note'> &
+  Partial<Pick<JournalEntry, 'title' | 'emotions' | 'activities' | 'aiAnalysis'>>
 
 export type UpdateEntryInput = NewEntryInput & { date?: string }
 

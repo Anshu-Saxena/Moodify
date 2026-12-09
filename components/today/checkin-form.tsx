@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatTime } from '@/lib/dates'
 import { getMood, NOTE_MAX_LENGTH } from '@/lib/moods'
+import { getJournalSaveErrorMessage } from '@/lib/supabase/journal-errors'
 import type { MoodValue } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -50,8 +51,9 @@ export function CheckinForm() {
       toast.success(wasUpdate ? 'Check-in updated' : 'Check-in saved', {
         description: `Mood ${mood}/5 (${label.label})${tags.length ? ` with ${tags.join(', ')}` : ''}. Saved to this demo session.`,
       })
-    } catch {
-      toast.error('We could not save your check-in', { description: 'Please try again.' })
+    } catch (error) {
+      const message = getJournalSaveErrorMessage(error)
+      toast.error('We could not save your check-in', { description: message })
     } finally {
       setSaving(false)
     }

@@ -83,6 +83,8 @@ export function EntryDialog({ mode, entry, initialDate, onModeChange, onClose, o
 
             <MoodBadge value={entry.mood} />
 
+            {entry.title && <h3 className="font-serif text-xl">{entry.title}</h3>}
+
             {entry.tags.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Tags">
                 {entry.tags.map((tag) => (
@@ -97,6 +99,35 @@ export function EntryDialog({ mode, entry, initialDate, onModeChange, onClose, o
               <p className="text-base leading-8 whitespace-pre-wrap text-pretty">{entry.note}</p>
             ) : (
               <p className="text-muted-foreground">No note was written for this day.</p>
+            )}
+
+            {entry.emotions && entry.emotions.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">Emotions:</span> {entry.emotions.join(', ')}
+              </p>
+            )}
+
+            {entry.activities && entry.activities.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">Activities:</span> {entry.activities.join(', ')}
+              </p>
+            )}
+
+            {entry.aiAnalysis && (
+              <section aria-label="Journal analysis notes" className="space-y-2 rounded-lg bg-secondary/50 p-4 text-sm">
+                <p className="font-medium">Analysis confidence: {entry.aiAnalysis.confidence}</p>
+                {entry.aiAnalysis.importantEvents && entry.aiAnalysis.importantEvents.length > 0 && (
+                  <p>Important events: {entry.aiAnalysis.importantEvents.join(', ')}</p>
+                )}
+                {entry.aiAnalysis.sleepObservation && <p>Sleep: {entry.aiAnalysis.sleepObservation}</p>}
+                {entry.aiAnalysis.activityObservation && <p>Activity: {entry.aiAnalysis.activityObservation}</p>}
+                {entry.aiAnalysis.gentleReflection && <p>{entry.aiAnalysis.gentleReflection}</p>}
+                {entry.aiAnalysis.evidence.length > 0 && (
+                  <p className="text-muted-foreground">
+                    Evidence: {entry.aiAnalysis.evidence.map((phrase) => `“${phrase}”`).join(' · ')}
+                  </p>
+                )}
+              </section>
             )}
 
             <DialogFooter className="sm:justify-between">

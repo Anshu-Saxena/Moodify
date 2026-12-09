@@ -8,7 +8,7 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const env = getSupabaseEnv()
   if (!env) {
     return NextResponse.next({ request })
@@ -40,6 +40,14 @@ export async function middleware(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl
   const authenticated = Boolean(user) && !error
+
+  if (!authenticated && (pathname === '/api/journal/analyze' || pathname === '/api/transcribe')) {
+    const error =
+      pathname === '/api/transcribe'
+        ? 'Sign in to transcribe a voice note.'
+        : 'Sign in to analyze a journal entry.'
+    return NextResponse.json({ error }, { status: 401 })
+  }
 
   if (!authenticated && !isPublicPath(pathname)) {
     const loginUrl = request.nextUrl.clone()
