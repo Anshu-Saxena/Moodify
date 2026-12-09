@@ -1,0 +1,173 @@
+'use client'
+
+import { useState } from 'react'
+import { Loader2, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { PageHeader } from '@/components/layout/page-header'
+import { useMoodNest } from '@/components/providers/moodnest-provider'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { PageSkeleton } from '@/components/shared/page-skeleton'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import type { ReminderSettings } from '@/lib/types'
+
+export function PrivacyView() {
+  const { ready, reminders } = useMoodNest()
+  if (!ready) return <PageSkeleton label="Loading privacy settings" />
+
+  return (
+    <>
+      <PageHeader
+        title="Privacy Settings"
+        description="You decide what is kept, what is shared and when you are reminded."
+      />
+      <div className="max-w-2xl space-y-12">
+        <DataNotice />
+        <ReminderCard key={`${reminders.enabled}-${reminders.time}`} reminders={reminders} />
+        <DangerZone />
+      </div>
+    </>
+  )
+}
+
+function DataNotice() {
+  const { entries, device } = useMoodNest()
+  return (
+    <section aria-labelledby="data-heading">
+      <h2 id="data-heading" className="text-2xl font-medium">
+        Where your data lives
+      </h2>
+      <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
+        This is a demo. Your {entries.length} {entries.length === 1 ? 'entry' : 'entries'} are held in this browser tab only.
+        Nothing is sent to a server, and refreshing the page restores the sample data.
+        {device.status === 'disconnected'
+          ? ' No device is connected.'
+          : ' The demo device shares sample values only.'}
+      </p>
+    </section>
+  )
+}
+
+function ReminderCard({ reminders }: { reminders: ReminderSettings }) {
+  const { saveReminders } = useMoodNest()
+  const [enabled, setEnabled] = useState(reminders.enabled)
+  const [time, setTime] = useState(reminders.time)
+  const [saving, setSaving] = useState(false)
+  const dirty = enabled !== reminders.enabled || time !== reminders.time
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      await saveReminders({ enabled, time })
+      toast.success('Reminder settings saved', {
+        description: enabled ? `Daily reminder at ${time}. Reminders are not delivered in this demo.` : 'Reminders are off.',
+      })
+    } catch {
+      toast.error('We could not save your settings', { description: 'Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="reminder-heading">
+      <h2 id="reminder-heading" className="text-2xl font-medium">
+        Daily reminder
+      </h2>
+      <form onSubmit={handleSubmit} className="mt-4 space-y-5 rounded-xl border bg-card p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p id="reminder-switch-label" className="font-medium">
+              Remind me to check in
+            </p>
+            <p className="text-sm text-muted-foreground">A gentle nudge once a day, never more.</p>
+          </div>
+          <Switch checked={enabled} onCheckedChange={setEnabled} aria-labelledby="reminder-switch-label" />
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="reminder-time" className="text-sm font-medium">
+            Reminder time
+          </label>
+          <Input
+            id="reminder-time"
+            type="time"
+            value={time}
+            disabled={!enabled}
+            required
+            onChange={(e) => setTime(e.target.value)}
+            className="h-10 w-40"
+          />
+        </div>
+
+        <Button type="submit" disabled={saving || !dirty || !time}>
+          {saving && <Loader2 className="animate-spin" aria-hidden />}
+          {saving ? 'Saving...' : 'Save settings'}
+        </Button>
+      </form>
+    </section>
+  )
+}
+
+function DangerZone() {
+  const { entries, deleteAllEntries, resetEverything } = useMoodNest()
+  const [confirm, setConfirm] = useState<'entries' | 'reset' | null>(null)
+
+  return (
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading" className="text-2xl font-medium">
+        Delete your data
+      </h2>
+      <p className="mt-2 mb-4 text-muted-foreground">These actions apply to the demo data in this tab.</p>
+
+      <ul className="divide-y rounded-xl border bg-card">
+        <li className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-medium">Delete all journal entries</p>
+            <p className="text-sm text-muted-foreground">Removes all {entries.length} entries. Settings stay as they are.</p>
+          </div>
+          <Button type="button" variant="destructive" disabled={entries.length === 0} onClick={() => setConfirm('entries')}>
+            <Trash2 aria-hidden />
+            Delete entries
+          </Button>
+        </li>
+        <li className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-medium">Reset the demo</p>
+            <p className="text-sm text-muted-foreground">Restores sample entries, disconnects the device and resets reminders.</p>
+          </div>
+          <Button type="button" variant="outline" onClick={() => setConfirm('reset')}>
+            Reset demo
+          </Button>
+        </li>
+      </ul>
+
+      <ConfirmDialog
+        open={confirm === 'entries'}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title="Delete all journal entries?"
+        description="Every entry in this demo session will be removed. This cannot be undone."
+        confirmLabel="Delete all entries"
+        requirePhrase="delete"
+        onConfirm={() => {
+          deleteAllEntries()
+          toast.success('All entries deleted')
+        }}
+      />
+      <ConfirmDialog
+        open={confirm === 'reset'}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title="Reset the demo?"
+        description="Your changes in this session will be replaced with the original sample data."
+        confirmLabel="Reset demo"
+        destructive={false}
+        onConfirm={() => {
+          resetEverything()
+          toast.success('Demo reset')
+        }}
+      />
+    </section>
+  )
+}
