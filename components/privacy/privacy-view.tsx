@@ -34,15 +34,16 @@ export function PrivacyView() {
 }
 
 function DataNotice() {
-  const { entries, device, reopenOnboarding } = useMoodNest()
+  const { entries, device, isSupabaseMode, authUser, reopenOnboarding } = useMoodNest()
   return (
     <section aria-labelledby="data-heading">
       <h2 id="data-heading" className="text-2xl font-medium">
         Where your data lives
       </h2>
       <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
-        This is a demo. Your {entries.length} {entries.length === 1 ? 'entry' : 'entries'} are held in this browser tab only.
-        Nothing is sent to a server, and refreshing the page restores the sample data.
+        {isSupabaseMode && authUser
+          ? `Your ${entries.length} ${entries.length === 1 ? 'entry is' : 'entries are'} stored privately in your MOODIFY account (${authUser.email}).`
+          : `This is a demo. Your ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} are held in this browser tab only. Nothing is sent to a server, and refreshing the page restores the sample data.`}
         {device.status === 'disconnected'
           ? ' No device is connected.'
           : ' The demo device shares sample values only.'}

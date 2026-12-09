@@ -2,12 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LogIn } from 'lucide-react'
-import { toast } from 'sonner'
+import { LogIn, LogOut } from 'lucide-react'
 import { OnboardingDialog } from '@/components/onboarding/onboarding-dialog'
+import { useMoodNest } from '@/components/providers/moodnest-provider'
+import { DailyCheckinPopup } from '@/components/today/daily-checkin-popup'
 import { cn } from '@/lib/utils'
 import { Wordmark } from './wordmark'
 import { NAV_ITEMS } from './nav-items'
+
+const AUTH_ROUTES = ['/login', '/reset-password']
 
 function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname.startsWith(href)
@@ -15,6 +18,25 @@ function isActive(pathname: string, href: string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const { authUser, isSupabaseMode, signOut } = useMoodNest()
+
+  if (AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    return (
+      <main id="main" className="mx-auto min-h-dvh w-full max-w-5xl px-5 py-8 sm:px-8">
+        {children}
+      </main>
+    )
+  }
+
+  const displayLabel = authUser?.displayName || authUser?.email || 'Guest'
+  const secondaryLabel = authUser
+    ? authUser.displayName
+      ? authUser.email
+      : 'Signed in'
+    : isSupabaseMode
+      ? 'Not signed in'
+      : 'Demo mode, no account'
+  const avatarInitial = displayLabel.charAt(0).toUpperCase() || 'G'
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -55,27 +77,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 px-2">
             <span
               aria-hidden
-              className="flex size-9 items-center justify-center rounded-full bg-secondary font-serif text-sm font-medium"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-sm font-medium"
             >
-              G
+              {avatarInitial}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">Guest</p>
-              <p className="truncate text-sm text-muted-foreground">Demo mode, no account</p>
+              <p className="truncate text-sm font-medium">{displayLabel}</p>
+              <p className="truncate text-sm text-muted-foreground">{secondaryLabel}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              toast.info('Sign-in is not connected yet', {
-                description: 'Accounts will be added when authentication is connected to the backend.',
-              })
-            }
-            className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <LogIn className="size-4" aria-hidden />
-            Sign in
-          </button>
+          {authUser ? (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut className="size-4" aria-hidden />
+              Log out
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogIn className="size-4" aria-hidden />
+              Sign in
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -84,7 +112,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Wordmark />
           </Link>
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-sm text-secondary-foreground">Demo mode</span>
+          {authUser ? (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut className="size-3.5" aria-hidden />
+              Log out
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isSupabaseMode ? 'Sign in' : 'Demo mode'}
+            </Link>
+          )}
         </header>
 
         <main id="main" className="mx-auto w-full max-w-5xl px-5 pt-8 pb-28 sm:px-8 lg:px-12 lg:pt-12 lg:pb-16">
@@ -126,6 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <OnboardingDialog />
+      <DailyCheckinPopup />
     </div>
   )
 }

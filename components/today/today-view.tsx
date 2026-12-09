@@ -8,7 +8,7 @@ import { CheckinForm } from './checkin-form'
 import { WeekOverview } from './week-overview'
 
 export function TodayView() {
-  const { ready, todayKey } = useMoodNest()
+  const { ready, todayKey, todayCheckin } = useMoodNest()
 
   if (!ready) return <PageSkeleton label="Loading your check-in" />
 
@@ -16,7 +16,7 @@ export function TodayView() {
     <>
       <PageHeader title={greetingFor(new Date())} eyebrow={formatLongDate(todayKey)} />
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-14">
-        <CheckinForm />
+        <CheckinForm key={todayCheckin ? `${todayCheckin.id}-${todayCheckin.updatedAt}` : 'no-checkin'} />
         <div className="lg:sticky lg:top-12 lg:self-start">
           <WeekOverview />
         </div>

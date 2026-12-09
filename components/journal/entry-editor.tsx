@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { MoodSelector } from '@/components/mood/mood-selector'
 import { TagPicker } from '@/components/mood/tag-picker'
+import { VoiceJournalInput } from '@/components/mood/voice-journal-input'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -134,6 +135,12 @@ export function EntryEditor({ entry, initialDate, onCancel, onSaved, onEditExist
         <label htmlFor={noteId} className="mb-2 block text-sm font-medium">
           Your thoughts
         </label>
+        <VoiceJournalInput
+          note={note}
+          maxLength={NOTE_MAX_LENGTH}
+          onNoteChange={setNote}
+          disabled={saving}
+        />
         <Textarea
           id={noteId}
           value={note}

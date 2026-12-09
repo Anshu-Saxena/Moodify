@@ -5,6 +5,25 @@ export function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+export function toDateKeyInTimezone(date: Date, timeZone?: string | null): string {
+  if (!timeZone) return toDateKey(date)
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date)
+    const y = parts.find((p) => p.type === 'year')?.value
+    const m = parts.find((p) => p.type === 'month')?.value
+    const d = parts.find((p) => p.type === 'day')?.value
+    if (y && m && d) return `${y}-${m}-${d}`
+  } catch {
+    // Fall back to local system timezone if the stored timezone is invalid
+  }
+  return toDateKey(date)
+}
+
 export function parseDateKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number)
   return new Date(y, m - 1, d)

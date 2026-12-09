@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { MoodSelector } from '@/components/mood/mood-selector'
 import { ReflectionPrompt } from '@/components/mood/reflection-prompt'
 import { TagPicker } from '@/components/mood/tag-picker'
+import { VoiceJournalInput } from '@/components/mood/voice-journal-input'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -90,6 +91,12 @@ export function CheckinForm() {
           skipped={promptSkipped}
           onSkip={() => setPromptSkipped(true)}
           onRestore={() => setPromptSkipped(false)}
+        />
+        <VoiceJournalInput
+          note={note}
+          maxLength={NOTE_MAX_LENGTH}
+          onNoteChange={setNote}
+          disabled={saving}
         />
         <Textarea
           id={noteId}
