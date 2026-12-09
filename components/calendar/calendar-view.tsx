@@ -79,15 +79,19 @@ export function CalendarView() {
             />
           </section>
 
-          <ul aria-label="Colour key" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <ul aria-label="Mood legend" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             {MOODS.map((mood) => (
               <li key={mood.value} className="flex items-center gap-2">
                 <span
                   aria-hidden
-                  className="size-4 rounded-sm border"
+                  className="flex size-6 items-center justify-center rounded-sm border text-sm leading-none"
                   style={{ backgroundColor: `color-mix(in oklab, ${mood.color} 55%, var(--card))` }}
-                />
-                {mood.label}
+                >
+                  {mood.emoji}
+                </span>
+                <span>
+                  {mood.value} {mood.label}
+                </span>
               </li>
             ))}
           </ul>

@@ -72,7 +72,6 @@ interface DayCellProps {
 function DayCell({ dayKey, summary, isToday, isFuture, isSelected, onSelect }: DayCellProps) {
   const day = summary.days[dayKey]
   const mood = day?.mood ? getMood(day.mood) : null
-  const Icon = mood?.icon
   const count = day?.entries.length ?? 0
   const dayNumber = Number(dayKey.slice(8))
 
@@ -101,9 +100,11 @@ function DayCell({ dayKey, summary, isToday, isFuture, isSelected, onSelect }: D
       )}
     >
       <span className={cn('text-sm leading-none', isToday ? 'font-semibold' : 'font-medium')}>{dayNumber}</span>
-      {Icon && (
+      {mood && (
         <span className="flex w-full items-end justify-between">
-          <Icon aria-hidden className="size-4 sm:size-5" />
+          <span aria-hidden className="text-base leading-none sm:text-xl">
+            {mood.emoji}
+          </span>
           {count > 1 && (
             <span aria-hidden className="text-xs leading-none font-medium">
               x{count}

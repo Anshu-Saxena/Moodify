@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react'
 import { CircleCheck, CircleDot, Loader2, PencilLine } from 'lucide-react'
 import { toast } from 'sonner'
 import { MoodSelector } from '@/components/mood/mood-selector'
+import { ReflectionPrompt } from '@/components/mood/reflection-prompt'
 import { TagPicker } from '@/components/mood/tag-picker'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function CheckinForm() {
   const [mood, setMood] = useState<MoodValue | null>(todayCheckin?.mood ?? null)
   const [note, setNote] = useState(todayCheckin?.note ?? '')
   const [tags, setTags] = useState<string[]>(todayCheckin?.tags ?? [])
+  const [promptSkipped, setPromptSkipped] = useState(false)
   const [moodError, setMoodError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -83,6 +85,12 @@ export function CheckinForm() {
           Anything you want to remember?
         </label>
         <p className="mb-4 text-muted-foreground">Write as much or as little as you like. This stays private to you.</p>
+        <ReflectionPrompt
+          mood={mood}
+          skipped={promptSkipped}
+          onSkip={() => setPromptSkipped(true)}
+          onRestore={() => setPromptSkipped(false)}
+        />
         <Textarea
           id={noteId}
           value={note}

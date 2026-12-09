@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { BookOpen, ChevronDown, PenLine, Plus, Search, SearchX } from 'lucide-react'
+import { BookOpen, ChevronDown, Download, PenLine, Plus, Search, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout/page-header'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
@@ -12,6 +12,7 @@ import { PageSkeleton } from '@/components/shared/page-skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatLongDate, formatMonthYear } from '@/lib/dates'
+import { exportJournal, type ExportFormat } from '@/lib/export'
 import { MOOD_CATEGORIES, MOODS, type MoodCategoryKey } from '@/lib/moods'
 import type { JournalEntry, MoodValue } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -24,7 +25,7 @@ interface OpenState {
 }
 
 export function JournalView() {
-  const { ready, entries, deleteEntry, loadSampleEntries, clearSampleEntries, hasSampleEntries, resetDemo } = useMoodNest()
+  const { ready, todayKey, entries, deleteEntry, loadSampleEntries, clearSampleEntries, hasSampleEntries, resetDemo } = useMoodNest()
   const [confirmReset, setConfirmReset] = useState(false)
   const [query, setQuery] = useState('')
   const [moodFilter, setMoodFilter] = useState<MoodValue | null>(null)
@@ -81,11 +82,31 @@ export function JournalView() {
     setToDate('')
   }
 
+  function handleExport(format: ExportFormat) {
+    if (!exportJournal(entries, todayKey, format)) {
+      toast.info('Nothing to export yet', { description: 'Save at least one journal entry first.' })
+      return
+    }
+    toast.success(format === 'csv' ? 'Journal exported as CSV' : 'Journal exported as plain text', {
+      description: `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} included.`,
+    })
+  }
+
   const newEntryButton = (
-    <Button type="button" onClick={() => setOpen({ mode: 'new' })} className="h-10 px-4">
-      <Plus aria-hidden />
-      Write an Entry
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="outline" disabled={entries.length === 0} onClick={() => handleExport('csv')} className="h-10 px-3.5">
+        <Download aria-hidden />
+        Export CSV
+      </Button>
+      <Button type="button" variant="outline" disabled={entries.length === 0} onClick={() => handleExport('txt')} className="h-10 px-3.5">
+        <Download aria-hidden />
+        Export .txt
+      </Button>
+      <Button type="button" onClick={() => setOpen({ mode: 'new' })} className="h-10 px-4">
+        <Plus aria-hidden />
+        Write an Entry
+      </Button>
+    </div>
   )
 
   return (

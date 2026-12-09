@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LogIn } from 'lucide-react'
 import { toast } from 'sonner'
+import { OnboardingDialog } from '@/components/onboarding/onboarding-dialog'
 import { cn } from '@/lib/utils'
 import { Wordmark } from './wordmark'
 import { NAV_ITEMS } from './nav-items'
@@ -123,6 +124,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </ul>
       </nav>
+
+      <OnboardingDialog />
     </div>
   )
 }

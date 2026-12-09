@@ -67,23 +67,25 @@ export function MoodChart({ days }: { days: DayStat[] }) {
         Daily average mood on a 1 to 5 scale. Days without a check-in are left empty.
       </figcaption>
 
-      <table className="sr-only">
-        <caption>Daily average mood</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Average mood out of 5</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.key}>
-              <th scope="row">{formatLongDate(day.key)}</th>
-              <td>{day.average === null ? 'No check-in' : day.average.toFixed(1)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Daily average mood</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Average mood out of 5</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.key}>
+                <th scope="row">{formatLongDate(day.key)}</th>
+                <td>{day.average === null ? 'No check-in' : day.average.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { MoodSelector } from '@/components/mood/mood-selector'
+import { ReflectionPrompt } from '@/components/mood/reflection-prompt'
 import { TagPicker } from '@/components/mood/tag-picker'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ function PastCheckinForm({ date, onClose }: { date: string; onClose: () => void 
   const [mood, setMood] = useState<MoodValue | null>(null)
   const [note, setNote] = useState('')
   const [tags, setTags] = useState<string[]>([])
+  const [promptSkipped, setPromptSkipped] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -93,6 +95,12 @@ function PastCheckinForm({ date, onClose }: { date: string; onClose: () => void 
         <label htmlFor={noteId} className="mb-2 block text-sm font-medium">
           Note (optional)
         </label>
+        <ReflectionPrompt
+          mood={mood}
+          skipped={promptSkipped}
+          onSkip={() => setPromptSkipped(true)}
+          onRestore={() => setPromptSkipped(false)}
+        />
         <Textarea
           id={noteId}
           value={note}

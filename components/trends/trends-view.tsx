@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { ChartNoAxesColumn } from 'lucide-react'
+import { MonthlyCalendarSection } from '@/components/calendar/monthly-calendar'
 import { PageHeader } from '@/components/layout/page-header'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -12,6 +13,7 @@ import { MOODS, nearestMood } from '@/lib/moods'
 import { computeWeekStats } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 import { MoodChart } from './mood-chart'
+import { WeeklyReflection } from './weekly-reflection'
 
 const RANGES = [
   { days: 7, label: 'Last 7 days' },
@@ -56,87 +58,95 @@ export function TrendsView() {
         }
       />
 
-      {stats.entries.length === 0 ? (
-        <EmptyState
-          icon={ChartNoAxesColumn}
-          title="Nothing to chart yet"
-          description={`You have no check-ins in ${rangeLabel}. Save one and your trend will appear here.`}
-          action={
-            <Button render={<Link href="/" />} nativeButton={false}>
-              Write a check-in
-            </Button>
-          }
-        />
-      ) : (
-        <div className="space-y-12">
-          <dl className="grid gap-6 border-y py-6 sm:grid-cols-3">
-            <Stat label="Days checked in" value={`${stats.checkInDays} of ${span}`} />
-            <Stat
-              label="Average mood"
-              value={stats.average === null ? '-' : stats.average.toFixed(1)}
-              hint={stats.average === null ? undefined : nearestMood(stats.average).label}
-            />
-            <Stat label="Most common mood" value={mostCommon.label} hint={`${stats.distribution[mostCommon.value]} entries`} />
-          </dl>
+      <div className="space-y-12">
+        <WeeklyReflection />
 
-          <section aria-labelledby="chart-heading">
-            <h2 id="chart-heading" className="mb-4 text-2xl font-medium">
-              Mood by day
-            </h2>
-            <MoodChart days={stats.days} />
-          </section>
+        {stats.entries.length === 0 ? (
+          <EmptyState
+            icon={ChartNoAxesColumn}
+            title="Nothing to chart yet"
+            description={`You have no check-ins in ${rangeLabel}. Save one and your trend will appear here.`}
+            action={
+              <Button render={<Link href="/" />} nativeButton={false}>
+                Write a check-in
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <dl className="grid gap-6 border-y py-6 sm:grid-cols-3">
+              <Stat label="Days checked in" value={`${stats.checkInDays} of ${span}`} />
+              <Stat
+                label="Average mood"
+                value={stats.average === null ? '-' : stats.average.toFixed(1)}
+                hint={stats.average === null ? undefined : nearestMood(stats.average).label}
+              />
+              <Stat label="Most common mood" value={mostCommon.label} hint={`${stats.distribution[mostCommon.value]} entries`} />
+            </dl>
 
-          <div className="grid gap-12 lg:grid-cols-2">
-            <section aria-labelledby="dist-heading">
-              <h2 id="dist-heading" className="mb-4 text-2xl font-medium">
-                How your days were spread
+            <section aria-labelledby="chart-heading">
+              <h2 id="chart-heading" className="mb-4 text-2xl font-medium">
+                Mood by day
               </h2>
-              <ul className="space-y-3">
-                {[...MOODS].reverse().map((mood) => {
-                  const count = stats.distribution[mood.value]
-                  return (
-                    <li key={mood.value} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-3 text-sm">
-                      <span>{mood.label}</span>
-                      <span className="h-3 overflow-hidden rounded-full bg-muted" aria-hidden>
-                        <span
-                          className="block h-full rounded-full"
-                          style={{ width: `${(count / maxCount) * 100}%`, backgroundColor: mood.color }}
-                        />
-                      </span>
-                      <span className="text-right font-medium">
-                        {count}
-                        <span className="sr-only"> entries</span>
-                      </span>
+              <MoodChart days={stats.days} />
+            </section>
+
+            <div className="grid gap-12 lg:grid-cols-2">
+              <section aria-labelledby="dist-heading">
+                <h2 id="dist-heading" className="mb-4 text-2xl font-medium">
+                  How your days were spread
+                </h2>
+                <ul className="space-y-3">
+                  {[...MOODS].reverse().map((mood) => {
+                    const count = stats.distribution[mood.value]
+                    return (
+                      <li key={mood.value} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-3 text-sm">
+                        <span>
+                          {mood.emoji} {mood.label}
+                        </span>
+                        <span className="h-3 overflow-hidden rounded-full bg-muted" aria-hidden>
+                          <span
+                            className="block h-full rounded-full"
+                            style={{ width: `${(count / maxCount) * 100}%`, backgroundColor: mood.color }}
+                          />
+                        </span>
+                        <span className="text-right font-medium">
+                          {count}
+                          <span className="sr-only"> entries</span>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+
+              <section aria-labelledby="reflect-heading">
+                <h2 id="reflect-heading" className="mb-4 text-2xl font-medium">
+                  A gentle reflection
+                </h2>
+                <Reflection stats={stats} rangeLabel={rangeLabel} />
+              </section>
+            </div>
+
+            {stats.tagCounts.length > 0 && (
+              <section aria-labelledby="tags-heading">
+                <h2 id="tags-heading" className="mb-4 text-2xl font-medium">
+                  Tags you used
+                </h2>
+                <ul className="flex flex-wrap gap-2">
+                  {stats.tagCounts.map(({ tag, count }) => (
+                    <li key={tag} className="rounded-full border bg-card px-3.5 py-1.5 text-sm">
+                      {tag} <span className="text-muted-foreground">x{count}</span>
                     </li>
-                  )
-                })}
-              </ul>
-            </section>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
 
-            <section aria-labelledby="reflect-heading">
-              <h2 id="reflect-heading" className="mb-4 text-2xl font-medium">
-                A gentle reflection
-              </h2>
-              <Reflection stats={stats} rangeLabel={rangeLabel} />
-            </section>
-          </div>
-
-          {stats.tagCounts.length > 0 && (
-            <section aria-labelledby="tags-heading">
-              <h2 id="tags-heading" className="mb-4 text-2xl font-medium">
-                Tags you used
-              </h2>
-              <ul className="flex flex-wrap gap-2">
-                {stats.tagCounts.map(({ tag, count }) => (
-                  <li key={tag} className="rounded-full border bg-card px-3.5 py-1.5 text-sm">
-                    {tag} <span className="text-muted-foreground">x{count}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
+        <MonthlyCalendarSection />
+      </div>
     </>
   )
 }

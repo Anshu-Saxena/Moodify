@@ -51,3 +51,35 @@ export const MOOD_CATEGORIES: { key: MoodCategoryKey; label: string; values: Moo
 export const NOTE_MAX_LENGTH = 1000
 export const TAG_MAX_LENGTH = 20
 export const MAX_TAGS_PER_ENTRY = 8
+
+export interface MoodReflectionPrompt {
+  question: string
+  helper: string
+}
+
+export const MOOD_REFLECTION_PROMPTS: Record<MoodValue, MoodReflectionPrompt> = {
+  1: {
+    question: 'What feels heaviest right now?',
+    helper: "You don't have to fix anything. Naming it—or skipping this—is enough.",
+  },
+  2: {
+    question: "What's been taking up your energy today?",
+    helper: 'Even a few words are plenty, or feel free to skip and just save your check-in.',
+  },
+  3: {
+    question: 'What stood out most about today, big or small?',
+    helper: 'Optional—write a line if something comes to mind.',
+  },
+  4: {
+    question: 'What brought a bit of ease or steadiness to your day?',
+    helper: "Optional—jot down a moment you'd like to remember.",
+  },
+  5: {
+    question: 'What felt good today that you want to hold onto?',
+    helper: 'Optional—share as much or as little as you like.',
+  },
+}
+
+export function getMoodReflectionPrompt(value: MoodValue): MoodReflectionPrompt {
+  return MOOD_REFLECTION_PROMPTS[value]
+}

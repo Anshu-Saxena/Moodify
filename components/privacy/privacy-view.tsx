@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Download, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout/page-header'
 import { useMoodNest } from '@/components/providers/moodnest-provider'
@@ -10,6 +10,7 @@ import { PageSkeleton } from '@/components/shared/page-skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { exportJournal, type ExportFormat } from '@/lib/export'
 import type { ReminderSettings } from '@/lib/types'
 
 export function PrivacyView() {
@@ -24,6 +25,7 @@ export function PrivacyView() {
       />
       <div className="max-w-2xl space-y-12">
         <DataNotice />
+        <ExportJournalSection />
         <ReminderCard key={`${reminders.enabled}-${reminders.time}`} reminders={reminders} />
         <DangerZone />
       </div>
@@ -32,7 +34,7 @@ export function PrivacyView() {
 }
 
 function DataNotice() {
-  const { entries, device } = useMoodNest()
+  const { entries, device, reopenOnboarding } = useMoodNest()
   return (
     <section aria-labelledby="data-heading">
       <h2 id="data-heading" className="text-2xl font-medium">
@@ -45,6 +47,56 @@ function DataNotice() {
           ? ' No device is connected.'
           : ' The demo device shares sample values only.'}
       </p>
+      <Button type="button" variant="outline" size="sm" className="mt-4" onClick={reopenOnboarding}>
+        View welcome guide
+      </Button>
+    </section>
+  )
+}
+
+function ExportJournalSection() {
+  const { entries, todayKey } = useMoodNest()
+  const isEmpty = entries.length === 0
+
+  function handleExport(format: ExportFormat) {
+    if (!exportJournal(entries, todayKey, format)) {
+      toast.info('Nothing to export yet', { description: 'Save at least one journal entry first.' })
+      return
+    }
+    toast.success(format === 'csv' ? 'Journal exported as CSV' : 'Journal exported as plain text', {
+      description: `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} included.`,
+    })
+  }
+
+  return (
+    <section aria-labelledby="export-heading">
+      <h2 id="export-heading" className="text-2xl font-medium">
+        Export your journal
+      </h2>
+      <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
+        Download a copy of your recorded dates, moods, tags, and journal notes.
+      </p>
+      <div className="mt-4 rounded-xl border bg-card p-5">
+        {isEmpty ? (
+          <p className="text-sm text-muted-foreground">
+            Your journal is currently empty. Add at least one check-in or journal entry to export it.
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Ready to export {entries.length} {entries.length === 1 ? 'entry' : 'entries'} from your journal.
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button type="button" variant="outline" disabled={isEmpty} onClick={() => handleExport('csv')}>
+            <Download aria-hidden />
+            Export as CSV
+          </Button>
+          <Button type="button" variant="outline" disabled={isEmpty} onClick={() => handleExport('txt')}>
+            <Download aria-hidden />
+            Export as Text (.txt)
+          </Button>
+        </div>
+      </div>
     </section>
   )
 }
@@ -112,7 +164,7 @@ function ReminderCard({ reminders }: { reminders: ReminderSettings }) {
 }
 
 function DangerZone() {
-  const { entries, deleteAllEntries, resetEverything } = useMoodNest()
+  const { entries, deleteAllEntries, resetDemo } = useMoodNest()
   const [confirm, setConfirm] = useState<'entries' | 'reset' | null>(null)
 
   return (
@@ -164,7 +216,7 @@ function DangerZone() {
         confirmLabel="Reset demo"
         destructive={false}
         onConfirm={() => {
-          resetEverything()
+          resetDemo()
           toast.success('Demo reset')
         }}
       />

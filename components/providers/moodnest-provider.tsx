@@ -29,6 +29,31 @@ const INITIAL_DEVICE: DeviceState = {
 
 const INITIAL_REMINDERS: ReminderSettings = { enabled: true, time: '20:30' }
 
+const ONBOARDING_STORAGE_KEY = 'moodify:onboarding-completed'
+const WEEKLY_REFLECTION_DISMISSED_KEY = 'moodify:weekly-reflection-dismissed'
+
+function readStoredFlag(key: string): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(key) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function writeStoredFlag(key: string, value: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (value) {
+      window.localStorage.setItem(key, 'true')
+    } else {
+      window.localStorage.removeItem(key)
+    }
+  } catch {
+    // Ignore storage quota / private-mode restrictions
+  }
+}
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 interface MoodNestContextValue {
@@ -59,6 +84,12 @@ interface MoodNestContextValue {
   disconnectDevice: () => void
   setPermission: (key: MetricKey, allowed: boolean) => void
   resetEverything: () => void
+  onboardingCompleted: boolean
+  completeOnboarding: () => void
+  reopenOnboarding: () => void
+  weeklyReflectionDismissed: boolean
+  dismissWeeklyReflection: () => void
+  revisitWeeklyReflection: () => void
 }
 
 const MoodNestContext = createContext<MoodNestContextValue | null>(null)
@@ -77,6 +108,8 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
   const [reminders, setReminders] = useState<ReminderSettings>(INITIAL_REMINDERS)
   const [device, setDevice] = useState<DeviceState>(INITIAL_DEVICE)
   const [savedTags, setSavedTags] = useState<string[]>([])
+  const [onboardingCompleted, setOnboardingCompleted] = useState(true)
+  const [weeklyReflectionDismissed, setWeeklyReflectionDismissed] = useState(false)
 
   // Seeded after mount so dates follow the visitor's local clock, not the server's.
   useEffect(() => {
@@ -84,6 +117,8 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(() => {
       setTodayKey(key)
       setEntries(sortEntries(buildSeedEntries(key)))
+      setOnboardingCompleted(readStoredFlag(ONBOARDING_STORAGE_KEY))
+      setWeeklyReflectionDismissed(readStoredFlag(WEEKLY_REFLECTION_DISMISSED_KEY))
       setReady(true)
     }, 350)
     return () => clearTimeout(timer)
@@ -271,6 +306,26 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
     setReminders({ enabled: false, time: INITIAL_REMINDERS.time })
   }, [])
 
+  const completeOnboarding = useCallback(() => {
+    setOnboardingCompleted(true)
+    writeStoredFlag(ONBOARDING_STORAGE_KEY, true)
+  }, [])
+
+  const reopenOnboarding = useCallback(() => {
+    setOnboardingCompleted(false)
+    writeStoredFlag(ONBOARDING_STORAGE_KEY, false)
+  }, [])
+
+  const dismissWeeklyReflection = useCallback(() => {
+    setWeeklyReflectionDismissed(true)
+    writeStoredFlag(WEEKLY_REFLECTION_DISMISSED_KEY, true)
+  }, [])
+
+  const revisitWeeklyReflection = useCallback(() => {
+    setWeeklyReflectionDismissed(false)
+    writeStoredFlag(WEEKLY_REFLECTION_DISMISSED_KEY, false)
+  }, [])
+
   const value = useMemo<MoodNestContextValue>(
     () => ({
       ready,
@@ -298,6 +353,12 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       disconnectDevice,
       setPermission,
       resetEverything,
+      onboardingCompleted,
+      completeOnboarding,
+      reopenOnboarding,
+      weeklyReflectionDismissed,
+      dismissWeeklyReflection,
+      revisitWeeklyReflection,
     }),
     [
       ready,
@@ -325,6 +386,12 @@ export function MoodNestProvider({ children }: { children: React.ReactNode }) {
       disconnectDevice,
       setPermission,
       resetEverything,
+      onboardingCompleted,
+      completeOnboarding,
+      reopenOnboarding,
+      weeklyReflectionDismissed,
+      dismissWeeklyReflection,
+      revisitWeeklyReflection,
     ],
   )
 
